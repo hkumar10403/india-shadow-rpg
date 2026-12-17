@@ -301,8 +301,10 @@
   function normalizeNim(j, fallbackAction, state) {
     const eff = j.effects || {};
     const fb = fallbackTurn(state, '');
-    const arena = j.arena && typeof j.arena === 'object' && j.arena.type
-      ? { type: String(j.arena.type), bonus: clamp(j.arena.bonus, 0, 2) } : null;
+    const arenaType = j.arena && typeof j.arena === 'object'
+      ? String(j.arena.type || '').toLowerCase() : '';
+    const arena = ['raid', 'ambush', 'clash'].includes(arenaType)
+      ? { type: arenaType, bonus: clamp(j.arena.bonus, 0, 2) } : null;
     return {
       ok: true,
       source: 'nim',
@@ -358,7 +360,7 @@
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': '***' + s.key
+          'Authorization': 'Bearer ' + s.key
         },
         body: JSON.stringify({
           model: s.model,
