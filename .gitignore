@@ -7,3 +7,5 @@ desktop.ini
 # Never commit secrets — API keys live only in browser localStorage
 .env
 *.key
+# machine-specific push helper (never contains a stored key)
+tools/askpass.cmd
