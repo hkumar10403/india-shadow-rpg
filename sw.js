@@ -1,6 +1,6 @@
 /* sw.js — offline service worker for 1905: Shadow Over British India */
 'use strict';
-const CACHE = 'shadow-india-1905-v1';
+const CACHE = 'shadow-india-1905-v2';
 const ASSETS = [
   './',
   './index.html',

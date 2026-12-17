@@ -104,6 +104,42 @@ function newState(charCfg) {
   };
 }
 
+function normalizeLoadedState(raw) {
+  if (!raw || typeof raw !== 'object' || !raw.char || typeof raw.char !== 'object') return null;
+  const city = CITY_IDS.includes(raw.char.city) ? raw.char.city : 'calcutta';
+  const control = {};
+  CITY_IDS.forEach((id) => {
+    const value = raw.control && raw.control[id];
+    control[id] = Number.isFinite(Number(value)) ? clamp(Number(value), 0, 100) : 12;
+  });
+  control[city] = raw.control && Number.isFinite(Number(raw.control[city]))
+    ? clamp(Number(raw.control[city]), 0, 100) : 30;
+  const stats = raw.stats && typeof raw.stats === 'object' ? raw.stats : {};
+  return {
+    version: 1,
+    char: {
+      name: String(raw.char.name || 'The Nameless Shadow').slice(0, 28),
+      city,
+      identity: String(raw.char.identity || 'Anonymous Commoner').slice(0, 100),
+      powers: String(raw.char.powers || '').slice(0, 600)
+    },
+    dayIndex: Math.max(0, Math.floor(Number(raw.dayIndex) || 0)),
+    heat: clamp(Number(raw.heat) || 0, 0, 100),
+    myth: clamp(Number(raw.myth) || 0, 0, 100),
+    treasury: Number.isFinite(Number(raw.treasury)) ? Number(raw.treasury) : 1500,
+    control,
+    pendingChains: Array.isArray(raw.pendingChains) ? raw.pendingChains.filter((c) => c && typeof c.text === 'string') : [],
+    log: Array.isArray(raw.log) ? raw.log.filter((e) => e && typeof e.text === 'string').slice(-220) : [],
+    lastHeadline: typeof raw.lastHeadline === 'string' ? raw.lastHeadline.slice(0, 140) : WELCOME_HEADLINE,
+    stats: {
+      raidsWon: Math.max(0, Number(stats.raidsWon) || 0),
+      raidsLost: Math.max(0, Number(stats.raidsLost) || 0),
+      battlesWon: Math.max(0, Number(stats.battlesWon) || 0),
+      battlesLost: Math.max(0, Number(stats.battlesLost) || 0)
+    }
+  };
+}
+
 function pushLog(kind, text) {
   state.log.push({ kind, text, date: dateLabel(state.dayIndex) });
   if (state.log.length > 220) state.log.splice(0, state.log.length - 220);
@@ -124,7 +160,9 @@ function loadSlot(slot) {
     const raw = localStorage.getItem(SAVE_KEYS[slot - 1]);
     if (!raw) return null;
     const j = JSON.parse(raw);
-    return j && j.state ? j : null;
+    if (!j || !j.state) return null;
+    const normalized = normalizeLoadedState(j.state);
+    return normalized ? { savedAt: Number(j.savedAt) || 0, state: normalized } : null;
   } catch (e) { return null; }
 }
 function deleteSlot(slot) { try { localStorage.removeItem(SAVE_KEYS[slot - 1]); } catch (e) {} }
@@ -1284,6 +1322,12 @@ const Arena = {
   close() {
     this.active = false; this.over = true;
     cancelAnimationFrame(this.raf);
+    this.keys = {};
+    this.mouse.down = false;
+    this.fireHeld = false;
+    this.joy.active = false;
+    this.joy.x = 0;
+    this.joy.y = 0;
     $('arena-overlay').classList.add('hidden');
     $('arena-result').classList.add('hidden');
     updateHUD();
@@ -1528,10 +1572,13 @@ function bindGameScreen() {
     try {
       const j = decodeSave($('import-code').value);
       if (!j || !j.state || !j.state.char) throw new Error('not a campaign code');
+      const normalizedState = normalizeLoadedState(j.state);
+      if (!normalizedState) throw new Error('invalid campaign state');
       const selBtn = document.querySelector('#import-slot-row .choice.selected');
       const slot = clamp(parseInt((selBtn && selBtn.dataset.slot) || '1', 10) || 1, 1, 3);
-      localStorage.setItem(SAVE_KEYS[slot - 1], JSON.stringify(j));
-      state = j.state;
+      const payload = { savedAt: Number(j.savedAt) || Date.now(), state: normalizedState };
+      localStorage.setItem(SAVE_KEYS[slot - 1], JSON.stringify(payload));
+      state = normalizedState;
       afterLoad();
       closeModal('modal-saves');
       pushLog('system', 'Campaign imported into slot ' + slot + '.');
