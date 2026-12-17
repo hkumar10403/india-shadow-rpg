@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#2a1c10">
+<meta name="description" content="1905: Shadow Over British India — historical sandbox & power-fantasy RPG.">
+<title>1905: Shadow Over British India</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="app">
+
+  <!-- ============ START SCREEN : CHARACTER & POWER CREATOR ============ -->
+  <section id="screen-start" class="screen active">
+    <div class="start-scroll">
+      <header class="start-head">
+        <div class="emblem" aria-hidden="true">
+          <svg viewBox="0 0 120 120" width="92" height="92">
+            <defs>
+              <radialGradient id="embG" cx="50%" cy="42%" r="60%">
+                <stop offset="0%" stop-color="#f4d98b"/><stop offset="55%" stop-color="#b8862d"/><stop offset="100%" stop-color="#6e4a12"/>
+              </radialGradient>
+            </defs>
+            <circle cx="60" cy="60" r="56" fill="url(#embG)" stroke="#3a2708" stroke-width="3"/>
+            <circle cx="60" cy="60" r="47" fill="none" stroke="#3a2708" stroke-width="1.5" stroke-dasharray="3 4"/>
+            <path d="M60 22 C 46 40, 44 58, 52 74 C 46 78, 44 86, 48 94 L 72 94 C 76 86, 74 78, 68 74 C 76 58, 74 40, 60 22 Z" fill="#1a120b" opacity="0.85"/>
+            <circle cx="60" cy="44" r="5" fill="#f4d98b"/>
+            <text x="60" y="112" text-anchor="middle" font-size="9" fill="#f4d98b" font-family="Georgia,serif" letter-spacing="2">1 9 0 5</text>
+          </svg>
+        </div>
+        <h1 class="game-title">1905</h1>
+        <h2 class="game-sub">Shadow Over British India</h2>
+        <p class="tagline">A historical sandbox &amp; power-fantasy RPG of monsoons, steam railways and secret powers.</p>
+      </header>
+
+      <div class="creator brass-frame">
+        <h3 class="frame-title">Forging Your Shadow</h3>
+
+        <label class="field-label" for="inp-name">Character Name</label>
+        <input id="inp-name" type="text" maxlength="28" placeholder="e.g. Kabir «the Smoke» Sen" autocomplete="off">
+
+        <div class="field-label">Starting City</div>
+        <div class="choice-row" id="city-choices">
+          <button class="choice selected" data-city="calcutta" type="button">Calcutta<small>Capital of the Raj</small></button>
+          <button class="choice" data-city="bombay" type="button">Bombay<small>Mill &amp; dock fires</small></button>
+          <button class="choice" data-city="delhi" type="button">Delhi<small>Old crown city</small></button>
+          <button class="choice" data-city="lahore" type="button">Lahore<small>Gates of the Punjab</small></button>
+        </div>
+
+        <div class="field-label">Public Cover Identity</div>
+        <div class="choice-row" id="identity-choices">
+          <button class="choice selected" data-identity="Anonymous Commoner" type="button">Anonymous Commoner<small>Unremarkable, invisible</small></button>
+          <button class="choice" data-identity="Shadow Industrialist" type="button">Shadow Industrialist<small>Mill owner by day</small></button>
+          <button class="choice" data-identity="Wandering Mystic" type="button">Wandering Mystic<small>Asha on the road</small></button>
+          <button class="choice" data-identity="Rogue Officer" type="button">Rogue Officer<small>Sepoy regiment, 62nd</small></button>
+        </div>
+
+        <label class="field-label" for="inp-powers">Custom Powers &amp; Limits <span class="hint">(plain text — the AI Game Master interprets them; arena powers below always work)</span></label>
+        <textarea id="inp-powers" rows="3" maxlength="600" placeholder="e.g. Smoke-walking through chimneys; can only act between dusk and dawn; my touch rustles iron…"></textarea>
+
+        <div class="field-label">Quick Presets</div>
+        <div class="chip-row" id="preset-chips">
+          <button class="chip" data-preset="shadow" type="button">🌑 Shadow-Walker</button>
+          <button class="chip" data-preset="industrialist" type="button">🏭 Iron Mill Baron</button>
+          <button class="chip" data-preset="mystic" type="button">🔥 Ash-Fire Mystic</button>
+          <button class="chip" data-preset="officer" type="button">🎖️ Ghost of the 62nd</button>
+        </div>
+
+        <div class="start-actions">
+          <button id="btn-begin" class="btn btn-primary big" type="button">⚔ Begin the Campaign</button>
+          <button id="btn-continue" class="btn hidden" type="button">📜 Continue Saved Campaign</button>
+          <div class="start-mini">
+            <button id="btn-import-start" class="btn tiny" type="button">Import Save Code</button>
+            <button id="btn-settings-start" class="btn tiny" type="button">⚙ Settings</button>
+          </div>
+        </div>
+      </div>
+      <p class="credits">Runs fully offline • AI Game Master via NVIDIA NIM (optional) • Save slots in your browser</p>
+    </div>
+  </section>
+
+  <!-- ============ GAME SCREEN ============ -->
+  <section id="screen-game" class="screen">
+    <!-- HUD -->
+    <header id="hud">
+      <div class="hud-left">
+        <span id="hud-date" class="hud-chip" title="Campaign date">—</span>
+        <span id="hud-city" class="hud-chip gold" title="Home city">—</span>
+        <span id="hud-treasury" class="hud-chip" title="Treasury / assets">₹0</span>
+      </div>
+      <div class="hud-meters">
+        <div class="meter" title="Imperial Heat — how badly the British want you">
+          <span class="meter-label">🔥 Heat</span>
+          <div class="meter-bar"><div id="meter-heat" class="meter-fill heat"></div></div>
+          <span id="meter-heat-val" class="meter-val">0</span>
+        </div>
+        <div class="meter" title="Public Myth / Fear level">
+          <span class="meter-label">👁 Myth</span>
+          <div class="meter-bar"><div id="meter-myth" class="meter-fill myth"></div></div>
+          <span id="meter-myth-val" class="meter-val">0</span>
+        </div>
+      </div>
+      <div class="hud-right">
+        <button id="btn-mute" class="btn tiny" type="button" title="Mute / Unmute">🔊</button>
+        <button id="btn-saves" class="btn tiny" type="button" title="Save slots / export">💾</button>
+        <button id="btn-settings" class="btn tiny" type="button" title="Settings">⚙</button>
+        <button id="btn-menu" class="btn tiny" type="button" title="Main menu">☰</button>
+      </div>
+    </header>
+
+    <!-- MAIN LAYOUT: map + panels -->
+    <main id="game-main">
+      <div id="map-wrap">
+        <canvas id="map-canvas"></canvas>
+        <div id="map-tooltip" class="hidden"></div>
+        <div id="city-panel" class="brass-frame hidden">
+          <h4 id="cp-name">City</h4>
+          <div id="cp-stats" class="cp-stats"></div>
+          <div class="cp-actions">
+            <button id="cp-move" class="btn tiny" type="button">Move Here</button>
+            <button id="cp-close" class="btn tiny" type="button">✕</button>
+          </div>
+        </div>
+      </div>
+
+      <aside id="side-panel">
+        <!-- Imperial Gazette -->
+        <div id="gazette" class="paper">
+          <div class="gaz-masthead">
+            <span class="gaz-price">TWELVE ANNAS</span>
+            <h3>The Imperial Gazette</h3>
+            <span class="gaz-motto">“TRUTH, SUCH AS IT IS”</span>
+          </div>
+          <div class="gaz-rule"></div>
+          <div id="gaz-date" class="gaz-date">Calcutta, —</div>
+          <h2 id="gaz-headline" class="gaz-headline">The Raj Holds Steady… For Now</h2>
+          <p id="gaz-sub" class="gaz-sub">No developments of note reported from thePresidencies.</p>
+          <div class="gaz-cols">
+            <p id="gaz-body">The colonial machine grinds on: trains run to the minute, ledgers balance, and nothing whatsoever unusual is occurring anywhere in India.</p>
+          </div>
+        </div>
+
+        <!-- Telegraph ticker -->
+        <div id="telegraph-box">
+          <span class="tg-label">⚡ CID INTERCEPT</span>
+          <span id="tg-text" class="tg-text">Wire channels quiet…</span>
+        </div>
+
+        <!-- Narrative log -->
+        <div id="log-box">
+          <div id="log-list" aria-live="polite"></div>
+        </div>
+
+        <!-- Butler -->
+        <div id="butler-panel" class="brass-frame">
+          <div class="butler-head">
+            <span class="butler-avatar" aria-hidden="true">🎩</span>
+            <div>
+              <h4>Shadow Butler</h4>
+              <p class="butler-sub">“Shall I manage the shadows for you, sir/madam?”</p>
+            </div>
+            <label class="switch" title="Auto-play toggle">
+              <input id="butler-toggle" type="checkbox">
+              <span class="slider"></span>
+            </label>
+          </div>
+          <div id="butler-controls" class="hidden">
+            <input id="butler-goal" type="text" maxlength="160" placeholder="Butler's goal… e.g. 'Expand our secret wealth quietly'" autocomplete="off">
+            <div class="butler-row">
+              <label class="mini-label" for="butler-turns">Turns</label>
+              <input id="butler-turns" type="range" min="1" max="5" value="2">
+              <span id="butler-turns-val">2</span>
+              <button id="btn-butler-run" class="btn tiny" type="button">▶ Execute</button>
+            </div>
+            <div id="butler-report" class="hidden"></div>
+          </div>
+        </div>
+      </aside>
+    </main>
+
+    <!-- ACTION BAR -->
+    <footer id="action-bar">
+      <div id="qa-row">
+        <button id="qa1" class="btn qa" type="button">⚔ —</button>
+        <button id="qa2" class="btn qa" type="button">🚂 —</button>
+        <button id="qa3" class="btn qa" type="button">📣 —</button>
+      </div>
+      <div id="free-row">
+        <textarea id="action-input" rows="2" maxlength="400" placeholder="Type literally anything you want to do… (the AI Game Master resolves it)"></textarea>
+        <button id="btn-execute" class="btn btn-primary" type="button">Act ➤</button>
+      </div>
+      <div id="busy-indicator" class="hidden"><span class="spinner"></span> The Game Master weaves fate… <span id="busy-mode"></span></div>
+    </footer>
+  </section>
+
+  <!-- ============ TACTICAL ARENA OVERLAY ============ -->
+  <div id="arena-overlay" class="overlay hidden">
+    <canvas id="arena-canvas"></canvas>
+    <div id="arena-hud">
+      <div id="arena-hp-wrap"><div class="meter-label small">VITALITY</div><div class="meter-bar wide"><div id="arena-hp" class="meter-fill hp"></div></div></div>
+      <div id="arena-wave" class="hud-chip">—</div>
+      <button id="btn-arena-flee" class="btn tiny" type="button">🏃 Flee</button>
+    </div>
+    <div id="arena-powers">
+      <button class="power-btn" data-power="shock" type="button"><span class="p-icon">💥</span><span class="p-name">Shockwave</span><span class="p-key">1</span><span class="p-cd"></span></button>
+      <button class="power-btn" data-power="dash" type="button"><span class="p-icon">🌀</span><span class="p-name">Shadow Dash</span><span class="p-key">2</span><span class="p-cd"></span></button>
+      <button class="power-btn" data-power="blast" type="button"><span class="p-icon">⚡</span><span class="p-name">Energy Blast</span><span class="p-key">3</span><span class="p-cd"></span></button>
+      <button class="power-btn" data-power="fear" type="button"><span class="p-icon">👁</span><span class="p-name">Aura Fear</span><span class="p-key">4</span><span class="p-cd"></span></button>
+      <button id="btn-arena-fire" class="power-btn fire" type="button"><span class="p-icon">🔫</span><span class="p-name">Fire</span><span class="p-key">␣</span><span class="p-cd"></span></button>
+    </div>
+    <div id="touch-controls" class="hidden">
+      <div id="joystick-zone"><div id="joystick-base"><div id="joystick-knob"></div></div></div>
+    </div>
+    <div id="arena-result" class="hidden">
+      <div class="result-card brass-frame">
+        <h2 id="ar-title">—</h2>
+        <p id="ar-text">—</p>
+        <button id="btn-arena-done" class="btn btn-primary" type="button">Return to the Map</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ SETTINGS MODAL ============ -->
+  <div id="modal-settings" class="overlay modal hidden">
+    <div class="modal-card brass-frame">
+      <h3>⚙ Settings</h3>
+      <label class="field-label" for="set-key">NVIDIA NIM API Key <span class="hint">(stored only in this browser's localStorage — never in any file)</span></label>
+      <div class="key-row">
+        <input id="set-key" type="password" placeholder="nvapi-…" autocomplete="off">
+        <button id="btn-show-key" class="btn tiny" type="button">👁</button>
+      </div>
+      <label class="field-label" for="set-model">Model</label>
+      <input id="set-model" type="text" placeholder="qwen/qwen4-35b-a3b" autocomplete="off">
+      <label class="field-label" for="set-base">API Base URL</label>
+      <input id="set-base" type="text" placeholder="https://integrate.api.nvidia.com/v1" autocomplete="off">
+      <p id="set-status" class="set-status"></p>
+      <div class="modal-actions">
+        <button id="btn-test-key" class="btn" type="button">Test Connection</button>
+        <button id="btn-clear-key" class="btn" type="button">Clear Key</button>
+        <button id="btn-save-settings" class="btn btn-primary" type="button">Save</button>
+        <button id="btn-close-settings" class="btn" type="button">Close</button>
+      </div>
+      <p class="hint">Without a key (or offline) the built-in rule-based Game Master plays — the campaign is always fully playable.</p>
+    </div>
+  </div>
+
+  <!-- ============ SAVE / LOAD MODAL ============ -->
+  <div id="modal-saves" class="overlay modal hidden">
+    <div class="modal-card brass-frame">
+      <h3>💾 Campaign Archive</h3>
+      <div id="save-slots"></div>
+      <div class="modal-actions">
+        <button id="btn-export" class="btn" type="button">⬆ Export Save Code</button>
+        <button id="btn-import" class="btn" type="button">⬇ Import Save Code</button>
+        <button id="btn-close-saves" class="btn btn-primary" type="button">Close</button>
+      </div>
+      <div id="export-area" class="hidden">
+        <label class="field-label">Save code (copy it to your other device):</label>
+        <textarea id="export-code" rows="3" readonly></textarea>
+        <button id="btn-copy-code" class="btn tiny" type="button">📋 Copy</button>
+      </div>
+      <div id="import-area" class="hidden">
+        <label class="field-label">Paste save code:</label>
+        <textarea id="import-code" rows="3" placeholder="Paste the code here…"></textarea>
+        <button id="btn-do-import" class="btn tiny" type="button">Import → Slot chosen below</button>
+        <div id="import-slot-row" class="choice-row small"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ MENU MODAL ============ -->
+  <div id="modal-menu" class="overlay modal hidden">
+    <div class="modal-card brass-frame">
+      <h3>☰ Campaign Menu</h3>
+      <div class="menu-list">
+        <button id="btn-menu-save" class="btn" type="button">💾 Save / Export</button>
+        <button id="btn-menu-settings" class="btn" type="button">⚙ Settings &amp; AI Key</button>
+        <button id="btn-menu-arena" class="btn" type="button">⚔ Practice in the Arena</button>
+        <button id="btn-menu-title" class="btn" type="button">🏠 Title Screen</button>
+      </div>
+      <div class="modal-actions"><button id="btn-close-menu" class="btn btn-primary" type="button">Resume</button></div>
+    </div>
+  </div>
+
+</div>
+<script src="audio.js"></script>
+<script src="ai-engine.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
